@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LS'INFINITY - Directorio de Clientes</title>
+  <link rel="stylesheet" href="styles.css">
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { 
+      getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc 
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDzDTMPmdg5kEGbrh3ST2m11PrjPTP7O8E",
+      authDomain: "lssystem-c3a58.firebaseapp.com",
+      projectId: "lssystem-c3a58",
+      storageBucket: "lssystem-c3a58.firebasestorage.app",
+      messagingSenderId: "346983919040",
+      appId: "1:346983919040:web:ba748db660b14289c52c25",
+      measurementId: "G-VKQJ4CM8SD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    window.db = getFirestore(app);
+    window.fs = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc };
+  </script>
+</head>
+<body>
+
+  <nav class="no-imprimir">
+    <div class="logo">LS'INFINITY</div>
+    <div class="nav-links">
+      <a href="index.html">Inventario</a>
+      <a href="factura.html">Emitir Factura</a>
+      <a href="clientes.html" class="active">Clientes</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>Directorio de Clientes Registrados</h1>
+
+    <div class="card">
+      <div class="form-group search-box">
+        <input type="text" id="buscadorCliente" placeholder="🔍 Buscar por nombre o RIF / C.I..." oninput="filtrarTablaClientes()">
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre y Apellido / Razón Social</th>
+              <th>RIF / C.I.</th>
+              <th>Dirección Fiscal</th>
+              <th>Fecha de Última Compra</th>
+            </tr>
+          </thead>
+          <tbody id="tablaClientes">
+            <tr><td colspan="4" style="text-align:center;">Cargando directorio de clientes...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
