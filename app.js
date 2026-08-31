@@ -406,3 +406,8 @@ function cargarTasa() {
   const elTasa = document.getElementById("tasaBCV");
   if (elTasa) elTasa.value = tasaBCV;
 }
+
+function toggleMenu() {
+  const navLinks = document.getElementById('navLinks');
+  navLinks.classList.toggle('show');
+}

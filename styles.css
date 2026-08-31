@@ -240,3 +240,83 @@ th {
     margin: 1.5cm;
   }
 }
+
+/* --- BARRA DE NAVEGACIÓN RESPONSIVE --- */
+nav {
+  background-color: #1e293b;
+  color: #fff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 20px;
+  position: relative;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+nav .logo {
+  font-size: 1.4rem;
+  font-weight: bold;
+  letter-spacing: 1px;
+}
+
+nav .nav-links {
+  display: flex;
+  gap: 15px;
+}
+
+nav .nav-links a {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 5px 8px;
+  transition: color 0.3s;
+}
+
+nav .nav-links a:hover, nav .nav-links a.active {
+  color: #fff;
+  border-bottom: 2px solid #38bdf8;
+}
+
+/* Botón de hamburguesa oculto en pantallas grandes */
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.8rem;
+  cursor: pointer;
+}
+
+/* --- ADAPTACIÓN PARA TELÉFONOS (MÓVIL) --- */
+@media (max-width: 768px) {
+  .menu-toggle {
+    display: block; /* Muestra el botón en teléfonos */
+  }
+
+  nav .nav-links {
+    display: none; /* Oculta el menú por defecto */
+    flex-direction: column;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    background-color: #1e293b;
+    padding: 15px 0;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+    z-index: 1000;
+  }
+
+  nav .nav-links.show {
+    display: flex; /* Muestra el menú cuando se hace clic */
+  }
+
+  nav .nav-links a {
+    padding: 12px 25px;
+    width: 100%;
+    border-bottom: 1px solid #334155;
+  }
+
+  nav .nav-links a:last-child {
+    border-bottom: none;
+  }
+}
