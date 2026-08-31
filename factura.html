@@ -9,13 +9,15 @@
 <body>
 
   <nav class="no-imprimir">
-    <div class="logo">LS'INFINITY</div>
-    <div class="nav-links">
-      <a href="index.html">Inventario</a>
-      <a href="factura.html" class="active">Emitir Factura</a>
-      <a href="clientes.html">Clientes</a>
-    </div>
-  </nav>
+  <div class="logo">LS'INFINITY</div>
+  <!-- Botón de hamburguesa visible solo en móviles -->
+  <button class="menu-toggle" onclick="toggleMenu()" aria-label="Abrir menú">☰</button>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html">Inventario</a>
+    <a href="factura.html">Emitir Factura</a>
+    <a href="clientes.html">Clientes</a>
+  </div>
+</nav>
 
   <div class="container">
     <h1 class="no-imprimir">Emitir Factura</h1>
