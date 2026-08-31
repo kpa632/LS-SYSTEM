@@ -1,32 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LS'INFINITY - Emisión de Factura</title>
+  <title>LS'INFINITY - Emitir Factura</title>
   <link rel="stylesheet" href="styles.css">
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { 
-      getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc 
-    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDzDTMPmdg5kEGbrh3ST2m11PrjPTP7O8E",
-      authDomain: "lssystem-c3a58.firebaseapp.com",
-      projectId: "lssystem-c3a58",
-      storageBucket: "lssystem-c3a58.firebasestorage.app",
-      messagingSenderId: "346983919040",
-      appId: "1:346983919040:web:ba748db660b14289c52c25",
-      measurementId: "G-VKQJ4CM8SD"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    window.db = getFirestore(app);
-    window.fs = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc };
-  </script>
 </head>
 <body>
 
@@ -40,99 +18,103 @@
   </nav>
 
   <div class="container">
-    <div class="no-imprimir">
-      <h1>Módulo de Facturación</h1>
+    <h1 class="no-imprimir">Emitir Factura</h1>
 
-      <div class="card">
-        <h3>1. Datos del Cliente</h3>
-        <div class="form-grid">
-          <div class="form-group">
-            <label>Fecha de Emisión:</label>
-            <input type="date" id="fechaFactura">
-          </div>
-          <div class="form-group">
-            <label>Nombre y Apellido / Razon Social:</label>
-            <input type="text" id="clienteNombre" placeholder="Ej. Juan Pérez">
-          </div>
-          <div class="form-group">
-            <label>RIF / C.I.:</label>
-            <input type="text" id="clienteRifCi" placeholder="Ej. V-12345678">
-          </div>
-          <div class="form-group">
-            <label>Dirección Fiscal:</label>
-            <input type="text" id="clienteDireccion" placeholder="Ej. Av. Bolívar, Calle 4">
-          </div>
+    <!-- FORMULARIO DE CLIENTE Y PRODUCTOS (NO SE IMPRIME) -->
+    <div class="card no-imprimir">
+      <h3>Datos del Cliente</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="fechaFactura">Fecha de Emisión:</label>
+          <input type="date" id="fechaFactura" required>
+        </div>
+        <div class="form-group">
+          <label for="clienteNombre">Nombre o Razón Social:</label>
+          <input type="text" id="clienteNombre" placeholder="Ej. Juan Pérez / Inversiones JL" required>
+        </div>
+        <div class="form-group">
+          <label for="clienteRifCi">RIF / C.I.:</label>
+          <input type="text" id="clienteRifCi" placeholder="Ej. V-12345678 / J-123456789" required>
+        </div>
+        <div class="form-group">
+          <label for="clienteDireccion">Dirección Fiscal:</label>
+          <input type="text" id="clienteDireccion" placeholder="Ej. Av. Principal #45" required>
         </div>
       </div>
 
-      <div class="card">
-        <h3>2. Agregar Productos a la Factura</h3>
-        <div class="form-group search-box">
-          <input type="text" id="buscadorFactura" placeholder="🔍 Filtrar producto por nombre..." oninput="filtrarComboProductos()">
+      <h3 style="margin-top: 20px;">Agregar Productos</h3>
+      <div class="form-group search-box">
+        <input type="text" id="buscadorFactura" placeholder="🔍 Buscar producto en el catálogo..." oninput="filtrarComboProductos()">
+      </div>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column: span 2;">
+          <label for="selectProducto">Seleccionar Producto:</label>
+          <select id="selectProducto">
+            <option value="">-- Cargar inventario... --</option>
+          </select>
         </div>
-        <div class="form-grid">
-          <div class="form-group" style="grid-column: span 2;">
-            <label>Seleccionar Producto:</label>
-            <select id="selectProducto"></select>
-          </div>
-          <div class="form-group">
-            <label>Cantidad a Vender:</label>
-            <input type="number" id="cantidadVenta" value="1" min="1">
-          </div>
-          <div class="form-group" style="align-self: end;">
-            <button type="button" class="btn btn-secondary" onclick="agregarItemFactura()">Añadir a la Lista</button>
-          </div>
+        <div class="form-group">
+          <label for="cantidadVenta">Cantidad:</label>
+          <input type="number" id="cantidadVenta" value="1" min="1">
+        </div>
+        <div class="form-group" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-primary" onclick="agregarItemFactura()">➕ Añadir Producto</button>
         </div>
       </div>
     </div>
 
+    <!-- VISTA PREVIA Y HOJA DE IMPRESIÓN -->
     <div class="card factura-box">
       <div class="factura-header">
         <div>
-          <h2>LS'INFINITY C.A.</h2>
-          <p>RIF: J-50000000-0</p>
-          <p>Sistemas y Soluciones de Inventario</p>
+          <h2>LS'INFINITY</h2>
+          <p><strong>RIF:</strong> V-278615410</p>
+          <p>Av. Fuerzas Armadas Cruce con Calle Plaza</p>
+          <p>Control de Inventario y Facturación</p>
         </div>
         <div style="text-align: right;">
-          <h2 style="color: #d9534f;">FACTURA</h2>
-          <p><strong>N°: </strong><span id="pdfNumFactura">#0001</span></p>
-          <p><strong>Fecha: </strong><span id="pdfFecha">-</span></p>
+          <h3 style="margin:0; border:none;">FACTURA</h3>
+          <p><strong>N°:</strong> <span id="pdfNumFactura">#0001</span></p>
+          <p><strong>Fecha:</strong> <span id="pdfFecha">-</span></p>
         </div>
       </div>
 
-      <hr>
+      <hr style="margin: 15px 0;">
 
       <div class="factura-cliente-info">
-        <p><strong>Cliente: </strong><span id="pdfCliente">-</span></p>
-        <p><strong>RIF / C.I.: </strong><span id="pdfRifCi">-</span></p>
-        <p><strong>Dirección: </strong><span id="pdfDireccion">-</span></p>
+        <p><strong>Cliente:</strong> <span id="pdfCliente">-</span></p>
+        <p><strong>RIF / C.I.:</strong> <span id="pdfRifCi">-</span></p>
+        <p><strong>Dirección:</strong> <span id="pdfDireccion">-</span></p>
       </div>
 
-      <br>
+      <hr style="margin: 15px 0;">
 
-      <table>
-        <thead>
-          <tr>
-            <th>Descripción</th>
-            <th>Cant.</th>
-            <th>P. Unit ($)</th>
-            <th>Subtotal ($)</th>
-            <th>Subtotal (Bs.)</th>
-          </tr>
-        </thead>
-        <tbody id="tablaFactura">
-          <tr><td colspan="5" style="text-align:center;">No hay productos agregados a esta factura.</td></tr>
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Producto</th>
+              <th>Cant.</th>
+              <th>Precio ($)</th>
+              <th>Subtotal ($)</th>
+              <th>Subtotal (Bs.)</th>
+            </tr>
+          </thead>
+          <tbody id="tablaFactura">
+            <tr><td colspan="5" style="text-align:center;">No hay productos agregados a esta factura.</td></tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="factura-totales">
-        <p><strong>TOTAL ($ USD): </strong>$<span id="totalUSD">0.00</span></p>
-        <p><strong>TOTAL (Bs.): </strong>Bs. <span id="totalBS">0.00</span></p>
+        <p><strong>Total en USD:</strong> $<span id="totalUSD">0.00</span></p>
+        <p><strong>Total en Bolívares:</strong> Bs. <span id="totalBS">0.00</span></p>
       </div>
     </div>
 
-    <div class="no-imprimir" style="margin-top: 20px; text-align: right;">
-      <button type="button" class="btn btn-primary" onclick="procesarYDescargarPDF()" style="font-size: 1.1em; padding: 12px 24px;">
+    <!-- BOTÓN DE PROCESAR E IMPRIMIR (NO SE IMPRIME) -->
+    <div style="margin-top: 20px; text-align: right;" class="no-imprimir">
+      <button type="button" class="btn btn-primary" style="font-size: 1.1em; padding: 12px 25px;" onclick="procesarYDescargarPDF()">
         🖨️ Procesar Venta e Imprimir PDF
       </button>
     </div>

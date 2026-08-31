@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Integrado - Clientes y Listas de Pago</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+      <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LS'INFINITY - Control de Inventario</title>
+  <link rel="stylesheet" href="styles.css">
+    <style>
+        /* Personalización de los 10 cuadros de checklist */
+        .check-pago {
+            width: 26px;
+            height: 26px;
+            cursor: pointer;
+            accent-color: #198754; /* Verde al seleccionar */
+        }
+        .cuadricula-pagos {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+        }
+        .num-pago {
+            font-size: 0.7rem;
+            text-align: center;
+            color: #6c757d;
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-light">
+      <nav class="no-imprimir">
+    <div class="logo">LS'INFINITY</div>
+    <div class="nav-links">
+      <a href="index.html" class="active">Inventario</a>
+      <a href="factura.html">Emitir Factura</a>
+      <a href="clientes.html">Clientes</a>
+      <a href="sam.html">Sam</a>
+    </div>
+  </nav>
+
+<div class="container py-4">
+    <h2 class="text-center mb-4">Sistema de Registro y Control de Pagos</h2>
+
+    <!-- Navegación por pestañas (Tabs) -->
+    <ul class="nav nav-tabs nav-justified mb-4" id="mainTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active fw-bold" id="clientes-tab" data-bs-toggle="tab" data-bs-target="#clientes-pane" type="button" role="tab">
+                1. Registro de Personas / Clientes
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link fw-bold" id="listas-tab" data-bs-toggle="tab" data-bs-target="#listas-pane" type="button" role="tab">
+                2. Listas y Control de Pagos (Checklists)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="mainTabContent">
+        
+        <!-- PESTAÑA 1: REGISTRO DE CLIENTES -->
+        <div class="tab-pane fade show active" id="clientes-pane" role="tabpanel">
+            <div class="row">
+                <!-- Formulario -->
+                <div class="col-md-5 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">Registrar Nueva Persona</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="registroForm">
+                                <div class="mb-3">
+                                    <label for="cedula" class="form-label">Cédula de Identidad</label>
+                                    <input type="text" class="form-control" id="cedula" placeholder="Ej: V-12345678" required>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="nombre" class="form-label">Nombre</label>
+                                        <input type="text" class="form-control" id="nombre" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="apellido" class="form-label">Apellido</label>
+                                        <input type="text" class="form-control" id="apellido" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="direccion" class="form-label">Dirección</label>
+                                    <textarea class="form-control" id="direccion" rows="2" required></textarea>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="productos" class="form-label">Productos Comprados / Asignados</label>
+                                    <select class="form-select" id="productos" multiple required>
+                                        <option value="Producto A">Producto A</option>
+                                        <option value="Producto B">Producto B</option>
+                                        <option value="Producto C">Producto C</option>
+                                    </select>
+                                    <small class="form-text text-muted">Usa Ctrl o Cmd para seleccionar varios.</small>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">Guardar Cliente</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabla de Clientes -->
+                <div class="col-md-7">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="card-title mb-0">Base de Datos de Clientes Registrados</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Cédula</th>
+                                            <th>Nombre Completo</th>
+                                            <th>Dirección</th>
+                                            <th>Productos</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaClientesGeneral">
+                                        <!-- Se llena dinámicamente -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTAÑA 2: LISTAS PLEGABLES Y CONTROL DE PAGOS -->
+        <div class="tab-pane fade" id="listas-pane" role="tabpanel">
+            <div class="row">
+                <!-- Formulario de Crear Lista -->
+                <div class="col-md-4 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="card-title mb-0">Crear Lista Desplegable</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="formLista">
+                                <div class="mb-3">
+                                    <label for="nombreLista" class="form-label">Nombre de la Lista / Grupo</label>
+                                    <input type="text" class="form-control" id="nombreLista" placeholder="Ej: Turno Mañana - Ciclo 1" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="fechaInicio" class="form-label">Fecha de Inicio</label>
+                                    <input type="date" class="form-control" id="fechaInicio" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="fechaCulminacion" class="form-label">Fecha de Culminación</label>
+                                    <input type="date" class="form-control" id="fechaCulminacion" required>
+                                </div>
+                                <button type="submit" class="btn btn-dark w-100">Crear Lista</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contenedor de Listas (Acordeón) -->
+                <div class="col-md-8">
+                    <div class="accordion shadow-sm" id="contenedorListas">
+                        <!-- Las listas creadas aparecerán aquí -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // Arreglo Global para almacenar clientes registrados
+    const baseDatosClientes = [];
+    let contadorListas = 0;
+
+    // 1. REGISTRAR CLIENTE
+    document.getElementById('registroForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const cedula = document.getElementById('cedula').value;
+        const nombre = document.getElementById('nombre').value;
+        const apellido = document.getElementById('apellido').value;
+        const direccion = document.getElementById('direccion').value;
+        
+        const productosSelect = document.getElementById('productos');
+        const productos = Array.from(productosSelect.selectedOptions).map(opt => opt.value).join(', ');
+
+        const nuevoCliente = {
+            cedula,
+            nombreCompleto: `${nombre} ${apellido}`,
+            direccion,
+            productos
+        };
+
+        // Guardar en arreglo global
+        baseDatosClientes.push(nuevoCliente);
+
+        // Renderizar en la tabla de clientes de la Pestaña 1
+        const tabla = document.getElementById('tablaClientesGeneral');
+        const fila = document.createElement('tr');
+        fila.innerHTML = `
+            <td>${nuevoCliente.cedula}</td>
+            <td>${nuevoCliente.nombreCompleto}</td>
+            <td>${nuevoCliente.direccion}</td>
+            <td><span class="badge bg-info text-dark">${nuevoCliente.productos}</span></td>
+        `;
+        tabla.appendChild(fila);
+
+        // Actualizar todos los desplegables de selección de clientes en las listas existentes
+        actualizarSelectoresClientes();
+
+        this.reset();
+        alert('Cliente registrado con éxito.');
+    });
+
+    // 2. CREAR NUEVA LISTA DESPLEGABLE
+    document.getElementById('formLista').addEventListener('submit', function(e) {
+        e.preventDefault();
+        contadorListas++;
+
+        const nombre = document.getElementById('nombreLista').value;
+        const fInicio = document.getElementById('fechaInicio').value;
+        const fFin = document.getElementById('fechaCulminacion').value;
+
+        const accordionId = `collapseLista${contadorListas}`;
+        const headingId = `headingLista${contadorListas}`;
+
+        const itemAccordion = document.createElement('div');
+        itemAccordion.className = 'accordion-item mb-3 rounded border';
+
+        itemAccordion.innerHTML = `
+            <h2 class="accordion-header" id="${headingId}">
+                <button class="accordion-button collapsed bg-primary text-white" type="button" data-bs-toggle="collapse" data-bs-target="#${accordionId}">
+                    <div class="w-100 d-flex justify-content-between align-items-center me-3">
+                        <strong>${nombre}</strong>
+                        <small class="badge bg-light text-dark">
+                            Inicio: ${fInicio} | Fin: ${fFin}
+                        </small>
+                    </div>
+                </button>
+            </h2>
+            <div id="${accordionId}" class="accordion-collapse collapse" data-bs-parent="#contenedorListas">
+                <div class="accordion-body">
+                    <div class="row mb-3 bg-light p-2 rounded">
+                        <div class="col-md-8">
+                            <select class="form-select select-cliente">
+                                <!-- Opciones cargadas dinámicamente -->
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-success w-100 btn-add-cliente">Añadir Cliente</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0 text-center">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th class="text-start">Cliente</th>
+                                    <th>Productos</th>
+                                    <th>Checklists de Pago (1 a 10)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="tbody-clientes">
+                                <!-- Clientes asignados a esta lista -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('contenedorListas').appendChild(itemAccordion);
+
+        const selectCliente = itemAccordion.querySelector('.select-cliente');
+        const btnAdd = itemAccordion.querySelector('.btn-add-cliente');
+        const tbody = itemAccordion.querySelector('.tbody-clientes');
+
+        // Llenar selector de esta nueva lista con los clientes registrados hasta ahora
+        poblarSelector(selectCliente);
+
+        // Añadir cliente a esta lista en particular
+        btnAdd.addEventListener('click', function() {
+            const cedulaSeleccionada = selectCliente.value;
+            if (!cedulaSeleccionada) return;
+
+            const cliente = baseDatosClientes.find(c => c.cedula === cedulaSeleccionada);
+
+            // Generar los 10 cuadritos de pago en verde al marcar
+            let casillasHTML = '<div class="cuadricula-pagos">';
+            for (let i = 1; i <= 10; i++) {
+                casillasHTML += `
+                    <div>
+                        <span class="num-pago">${i}</span>
+                        <input type="checkbox" class="form-check-input check-pago" title="Pago ${i}">
+                    </div>
+                `;
+            }
+            casillasHTML += '</div>';
+
+            const filaCliente = document.createElement('tr');
+            filaCliente.innerHTML = `
+                <td class="text-start">
+                    <strong>${cliente.nombreCompleto}</strong><br>
+                    <small class="text-muted">C.I: ${cliente.cedula}</small>
+                </td>
+                <td><small class="badge bg-secondary">${cliente.productos}</small></td>
+                <td>${casillasHTML}</td>
+            `;
+
+            tbody.appendChild(filaCliente);
+            selectCliente.value = '';
+        });
+
+        this.reset();
+    });
+
+    // Función auxiliar para llenar las opciones de clientes
+    function poblarSelector(selectElement) {
+        selectElement.innerHTML = '<option value="">-- Seleccionar cliente ya registrado --</option>';
+        baseDatosClientes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.cedula;
+            opt.textContent = `${c.cedula} - ${c.nombreCompleto}`;
+            selectElement.appendChild(opt);
+        });
+    }
+
+    // Actualiza los selectores de todas las listas plegables creadas cuando entra un cliente nuevo
+    function actualizarSelectoresClientes() {
+        const selectores = document.querySelectorAll('.select-cliente');
+        selectores.forEach(select => poblarSelector(select));
+    }
+</script>
+
+<!-- JS de Bootstrap imprescindible para cambiar de pestañas y abrir acordeones -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

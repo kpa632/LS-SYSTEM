@@ -5,27 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LS'INFINITY - Control de Inventario</title>
   <link rel="stylesheet" href="styles.css">
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { 
-      getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc 
-    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyDzDTMPmdg5kEGbrh3ST2m11PrjPTP7O8E",
-      authDomain: "lssystem-c3a58.firebaseapp.com",
-      projectId: "lssystem-c3a58",
-      storageBucket: "lssystem-c3a58.firebasestorage.app",
-      messagingSenderId: "346983919040",
-      appId: "1:346983919040:web:ba748db660b14289c52c25",
-      measurementId: "G-VKQJ4CM8SD"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    window.db = getFirestore(app);
-    window.fs = { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc };
-  </script>
 </head>
 <body>
 
@@ -35,6 +14,7 @@
       <a href="index.html" class="active">Inventario</a>
       <a href="factura.html">Emitir Factura</a>
       <a href="clientes.html">Clientes</a>
+      <a href="sam.html">Sam</a>
     </div>
   </nav>
 
@@ -42,7 +22,10 @@
     <h1>Control de Inventario</h1>
 
     <div class="card">
-      <h3>Registrar Nuevo Producto</h3>
+      <h3>Registrar Producto / Reponer Stock</h3>
+      <p style="font-size: 0.9em; color: #555; margin-bottom: 15px;">
+        💡 <em>Nota: Si ingresas el nombre de un producto que ya existe, se sumará el nuevo stock al existente y se actualizarán sus precios.</em>
+      </p>
       <form id="formProducto" onsubmit="event.preventDefault(); agregarProducto();">
         <div class="form-grid">
           <div class="form-group">
@@ -50,7 +33,7 @@
             <input type="text" id="nombre" required placeholder="Ej. Franela Algodón Talla M">
           </div>
           <div class="form-group">
-            <label for="cantidad">Cantidad en Stock:</label>
+            <label for="cantidad">Cantidad a Añadir / Reponer:</label>
             <input type="number" id="cantidad" min="1" required placeholder="10">
           </div>
           <div class="form-group">
@@ -62,7 +45,7 @@
             <input type="number" step="0.01" id="precioUSD" required placeholder="12.00">
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">Guardar Producto en Nube</button>
+        <button type="submit" class="btn btn-primary">Guardar / Actualizar Producto</button>
       </form>
     </div>
 
@@ -86,6 +69,7 @@
         <table>
           <thead>
             <tr>
+              <th style="width: 40px; text-align: center;">Acción</th>
               <th>Producto</th>
               <th>Stock</th>
               <th>Costo ($)</th>
@@ -94,7 +78,7 @@
             </tr>
           </thead>
           <tbody id="tablaInventario">
-            <tr><td colspan="5" style="text-align:center;">Cargando productos sincronizados...</td></tr>
+            <tr><td colspan="6" style="text-align:center;">Cargando inventario...</td></tr>
           </tbody>
         </table>
       </div>

@@ -1,58 +1,28 @@
-// --- VARIABLES GLOBALES Y ESTADOS DE SESIÓN ---
-let inventario = [];
-let clientes = [];
+// --- ESTADO INICIAL ---
+let inventario = JSON.parse(localStorage.getItem("inventario")) || [];
+let clientes = JSON.parse(localStorage.getItem("clientes")) || [];
 let tasaBCV = parseFloat(localStorage.getItem("tasaBCV")) || 36.50;
 let numeroFactura = parseInt(localStorage.getItem("numeroFactura")) || 1;
 let itemsFactura = [];
 
-// --- INICIALIZACIÓN Y ESCUCHADORES EN TIEMPO REAL (FIREBASE) ---
-
-function iniciarSincronizacionFirebase() {
-  // Esperar a que el script tipo módulo de los HTML haya cargado window.db
-  if (!window.db || !window.fs) {
-    setTimeout(iniciarSincronizacionFirebase, 300);
-    return;
-  }
-
-  // 1. Escuchador activo de Inventario
-  window.fs.onSnapshot(window.fs.collection(window.db, "inventario"), (snapshot) => {
-    inventario = [];
-    snapshot.forEach((doc) => {
-      inventario.push({ idFirebase: doc.id, ...doc.data() });
-    });
-
-    // Renderizar vistas según la página abierta
-    if (document.getElementById("tablaInventario")) renderizarInventario();
-    if (document.getElementById("selectProducto")) cargarComboProductos();
-  });
-
-  // 2. Escuchador activo de Clientes
-  window.fs.onSnapshot(window.fs.collection(window.db, "clientes"), (snapshot) => {
-    clientes = [];
-    snapshot.forEach((doc) => {
-      clientes.push({ idFirebase: doc.id, ...doc.data() });
-    });
-
-    if (document.getElementById("tablaClientes")) renderizarClientes();
-  });
-}
-
+// --- INICIALIZACIÓN ---
 document.addEventListener("DOMContentLoaded", () => {
   cargarTasa();
   actualizarNumeroFacturaVisor();
 
-  // Asignar fecha de hoy por defecto al emitir factura
   const campoFecha = document.getElementById("fechaFactura");
   if (campoFecha) {
     campoFecha.value = new Date().toISOString().split('T')[0];
   }
 
-  iniciarSincronizacionFirebase();
+  if (document.getElementById("tablaInventario")) renderizarInventario();
+  if (document.getElementById("selectProducto")) cargarComboProductos();
+  if (document.getElementById("tablaClientes")) renderizarClientes();
 });
 
-// --- LÓGICA DE INVENTARIO EN FIREBASE ---
+// --- LÓGICA DE INVENTARIO ---
 
-async function agregarProducto() {
+function agregarProducto() {
   const nombreInput = document.getElementById("nombre").value.trim();
   const cantidadInput = parseInt(document.getElementById("cantidad").value);
   const costoInput = parseFloat(document.getElementById("costoUSD").value);
@@ -63,22 +33,64 @@ async function agregarProducto() {
     return;
   }
 
-  const nuevoProducto = {
-    nombre: nombreInput,
-    cantidad: cantidadInput,
-    costoUSD: costoInput,
-    precioUSD: precioInput,
-    id: Date.now()
-  };
+  const indexExistente = inventario.findIndex(p => p.nombre.toLowerCase() === nombreInput.toLowerCase());
 
-  try {
-    await window.fs.addDoc(window.fs.collection(window.db, "inventario"), nuevoProducto);
-    alert(`Producto "${nombreInput}" guardado y sincronizado con éxito.`);
-    document.getElementById("formProducto").reset();
-  } catch (error) {
-    console.error("Error al guardar producto:", error);
-    alert("Hubo un problema de conexión al guardar el producto.");
+  if (indexExistente !== -1) {
+    inventario[indexExistente].cantidad += cantidadInput;
+    inventario[indexExistente].costoUSD = costoInput;
+    inventario[indexExistente].precioUSD = precioInput;
+
+    alert(`¡Stock actualizado! Se añadieron ${cantidadInput} unidades a "${inventario[indexExistente].nombre}". Nuevo total: ${inventario[indexExistente].cantidad}.`);
+  } else {
+    const nuevoProducto = {
+      id: Date.now(),
+      nombre: nombreInput,
+      cantidad: cantidadInput,
+      costoUSD: costoInput,
+      precioUSD: precioInput
+    };
+    inventario.push(nuevoProducto);
+    alert(`Producto "${nombreInput}" registrado con éxito.`);
   }
+
+  guardarInventario();
+  document.getElementById("formProducto").reset();
+  renderizarInventario();
+}
+
+function editarPrecioUSD(id) {
+  const producto = inventario.find(p => Number(p.id) === Number(id));
+  if (!producto) return;
+
+  const nuevoPrecio = prompt(`Ingrese el nuevo precio de venta ($ USD) para "${producto.nombre}":`, producto.precioUSD.toFixed(2));
+
+  if (nuevoPrecio !== null) {
+    const valorNumerico = parseFloat(nuevoPrecio);
+    if (!isNaN(valorNumerico) && valorNumerico >= 0) {
+      producto.precioUSD = valorNumerico;
+      guardarInventario();
+      renderizarInventario();
+    } else {
+      alert("Por favor ingrese un precio válido.");
+    }
+  }
+}
+
+function eliminarProducto(id) {
+  const producto = inventario.find(p => Number(p.id) === Number(id));
+  if (!producto) return;
+
+  const confirmacion = confirm(`¿Estás seguro de que deseas eliminar permanentemente el producto "${producto.nombre}" del inventario?`);
+  
+  if (confirmacion) {
+    inventario = inventario.filter(p => Number(p.id) !== Number(id));
+    guardarInventario();
+    renderizarInventario();
+  }
+}
+
+function guardarInventario() {
+  localStorage.setItem("inventario", JSON.stringify(inventario));
 }
 
 function renderizarInventario(lista = inventario) {
@@ -87,7 +99,7 @@ function renderizarInventario(lista = inventario) {
   tbody.innerHTML = "";
 
   if (lista.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No hay productos registrados en inventario.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">No hay productos registrados en inventario.</td></tr>`;
     return;
   }
 
@@ -95,10 +107,30 @@ function renderizarInventario(lista = inventario) {
     const precioBS = (prod.precioUSD * tasaBCV).toFixed(2);
     tbody.innerHTML += `
       <tr>
+        <td style="text-align:center;">
+          <button 
+            type="button" 
+            onclick="eliminarProducto(${prod.id})" 
+            title="Eliminar producto"
+            style="background:none; border:none; cursor:pointer; font-size:1.2em; padding:2px 5px;"
+          >
+            🗑️
+          </button>
+        </td>
         <td><strong>${prod.nombre}</strong></td>
         <td>${prod.cantidad}</td>
         <td>$${prod.costoUSD.toFixed(2)}</td>
-        <td>$${prod.precioUSD.toFixed(2)}</td>
+        <td>
+          $${prod.precioUSD.toFixed(2)}
+          <button 
+            type="button" 
+            onclick="editarPrecioUSD(${prod.id})" 
+            title="Editar precio"
+            style="background:none; border:none; cursor:pointer; font-size:1em; margin-left:5px;"
+          >
+            ✏️
+          </button>
+        </td>
         <td>Bs. ${precioBS}</td>
       </tr>
     `;
@@ -163,7 +195,6 @@ function agregarItemFactura() {
   } else {
     itemsFactura.push({
       id: producto.id,
-      idFirebase: producto.idFirebase,
       nombre: producto.nombre,
       precioUSD: producto.precioUSD,
       cantidad: cantidad
@@ -208,33 +239,46 @@ function renderizarFactura() {
   document.getElementById("totalBS").innerText = (totalUSD * tasaBCV).toFixed(2);
 }
 
-// --- LÓGICA DE CLIENTES EN FIREBASE ---
+// --- LÓGICA DE CLIENTES ---
 
-async function guardarOActualizarCliente(nombre, rifCi, direccion, fechaFactura) {
-  const clienteExistente = clientes.find(c => 
-    c.rifCi.toLowerCase() === rifCi.toLowerCase() || 
-    c.nombre.toLowerCase() === nombre.toLowerCase()
+function guardarOActualizarCliente(nombre, rifCi, direccion, fechaFactura) {
+  const index = clientes.findIndex(c => 
+    (c.rifCi && c.rifCi.toLowerCase() === rifCi.toLowerCase()) || 
+    (c.nombre && c.nombre.toLowerCase() === nombre.toLowerCase())
   );
 
-  try {
-    if (clienteExistente) {
-      const docRef = window.fs.doc(window.db, "clientes", clienteExistente.idFirebase);
-      await window.fs.updateDoc(docRef, {
-        nombre: nombre,
-        rifCi: rifCi,
-        direccion: direccion,
-        ultimaCompra: fechaFactura
-      });
-    } else {
-      await window.fs.addDoc(window.fs.collection(window.db, "clientes"), {
-        nombre: nombre,
-        rifCi: rifCi,
-        direccion: direccion,
-        ultimaCompra: fechaFactura
-      });
-    }
-  } catch (error) {
-    console.error("Error guardando cliente en la nube:", error);
+  if (index !== -1) {
+    clientes[index] = { nombre, rifCi, direccion, ultimaCompra: fechaFactura };
+  } else {
+    clientes.push({ nombre, rifCi, direccion, ultimaCompra: fechaFactura });
+  }
+
+  localStorage.setItem("clientes", JSON.stringify(clientes));
+}
+
+function editarCliente(index) {
+  const cliente = clientes[index];
+  if (!cliente) return;
+
+  const nuevoNombre = prompt("Modificar Nombre / Razón Social:", cliente.nombre || "");
+  if (nuevoNombre === null) return; 
+
+  const nuevoRifCi = prompt("Modificar RIF / C.I.:", cliente.rifCi || "");
+  if (nuevoRifCi === null) return;
+
+  const nuevaDireccion = prompt("Modificar Dirección Fiscal:", cliente.direccion || "");
+  if (nuevaDireccion === null) return;
+
+  if (nuevoNombre.trim() && nuevoRifCi.trim() && nuevaDireccion.trim()) {
+    clientes[index].nombre = nuevoNombre.trim();
+    clientes[index].rifCi = nuevoRifCi.trim();
+    clientes[index].direccion = nuevaDireccion.trim();
+
+    localStorage.setItem("clientes", JSON.stringify(clientes));
+    renderizarClientes();
+    alert("¡Datos del cliente actualizados con éxito!");
+  } else {
+    alert("Todos los campos son obligatorios.");
   }
 }
 
@@ -244,17 +288,35 @@ function renderizarClientes(lista = clientes) {
   tbody.innerHTML = "";
 
   if (lista.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No hay clientes registrados en la base de datos.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No hay clientes registrados en la base de datos.</td></tr>`;
     return;
   }
 
-  lista.forEach(c => {
+  lista.forEach((c, index) => {
+    const indexOriginal = clientes.indexOf(c);
+    
+    // Compatibilidad con registros antiguos
+    const nombre = c.nombre || "Sin nombre";
+    const rif = c.rifCi || c.rif || "-";
+    const dir = c.direccion || "-";
+    const fecha = c.ultimaCompra || c.fecha || "-";
+
     tbody.innerHTML += `
       <tr>
-        <td><strong>${c.nombre}</strong></td>
-        <td>${c.rifCi}</td>
-        <td>${c.direccion}</td>
-        <td>${c.ultimaCompra || '-'}</td>
+        <td><strong>${nombre}</strong></td>
+        <td>${rif}</td>
+        <td>${dir}</td>
+        <td>${fecha}</td>
+        <td style="text-align:center;">
+          <button 
+            type="button" 
+            onclick="editarCliente(${indexOriginal})" 
+            title="Editar cliente"
+            style="background:none; border:none; cursor:pointer; font-size:1.1em; padding:2px 5px;"
+          >
+            ✏️
+          </button>
+        </td>
       </tr>
     `;
   });
@@ -262,16 +324,17 @@ function renderizarClientes(lista = clientes) {
 
 function filtrarTablaClientes() {
   const texto = document.getElementById("buscadorCliente").value.toLowerCase().trim();
-  const filtrados = clientes.filter(c => 
-    c.nombre.toLowerCase().includes(texto) || 
-    c.rifCi.toLowerCase().includes(texto)
-  );
+  const filtrados = clientes.filter(c => {
+    const nom = (c.nombre || "").toLowerCase();
+    const rif = (c.rifCi || c.rif || "").toLowerCase();
+    return nom.includes(texto) || rif.includes(texto);
+  });
   renderizarClientes(filtrados);
 }
 
-// --- PROCESAR FACTURA, DESCONTAR STOCK Y REGISTRAR EN NUBE ---
+// --- PROCESAR FACTURA Y DESCONTAR STOCK ---
 
-async function procesarYDescargarPDF() {
+function procesarYDescargarPDF() {
   const fecha = document.getElementById("fechaFactura").value;
   const cliente = document.getElementById("clienteNombre").value.trim();
   const rifCi = document.getElementById("clienteRifCi").value.trim();
@@ -283,34 +346,28 @@ async function procesarYDescargarPDF() {
   if (!direccion) { alert("Escriba la Dirección fiscal del cliente."); return; }
   if (itemsFactura.length === 0) { alert("Añada al menos un producto a la factura."); return; }
 
-  // 1. Reflejar datos ingresados en la plantilla imprimible
   document.getElementById('pdfFecha').innerText = fecha;
   document.getElementById('pdfCliente').innerText = cliente;
   document.getElementById('pdfRifCi').innerText = rifCi;
   document.getElementById('pdfDireccion').innerText = direccion;
   document.getElementById('pdfNumFactura').innerText = obtenerNumeroFacturaFormateado();
 
-  // 2. Registrar/Actualizar datos del cliente en Firebase
-  await guardarOActualizarCliente(cliente, rifCi, direccion, fecha);
+  guardarOActualizarCliente(cliente, rifCi, direccion, fecha);
 
-  // 3. Abrir cuadro de impresión / guardar PDF
   window.print();
 
-  // 4. Descontar Stock en tiempo real en la Nube
-  for (const item of itemsFactura) {
+  itemsFactura.forEach(item => {
     const prodInventario = inventario.find(p => Number(p.id) === Number(item.id));
     if (prodInventario) {
-      const nuevoStock = prodInventario.cantidad - item.cantidad;
-      const docRef = window.fs.doc(window.db, "inventario", prodInventario.idFirebase);
-      await window.fs.updateDoc(docRef, { cantidad: nuevoStock });
+      prodInventario.cantidad -= item.cantidad;
     }
-  }
+  });
 
-  // Incrementar correlativo de factura
+  guardarInventario();
+
   numeroFactura++;
   localStorage.setItem("numeroFactura", numeroFactura);
 
-  // Limpiar campos del formulario
   itemsFactura = [];
   document.getElementById("clienteNombre").value = "";
   document.getElementById("clienteRifCi").value = "";
